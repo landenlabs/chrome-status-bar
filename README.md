@@ -58,6 +58,14 @@ Note: Chrome's own link-hover URL bubble (bottom-left of the window) can't be
 hidden or moved by an extension. Putting this bar at the top keeps the two from
 overlapping.
 
+### Bar missing on new sites?
+
+If the bar only shows up after you click the extension icon, Chrome's **Site
+access** for the extension is set to "On click" or "On specific sites". Set it
+to **On all sites** in `chrome://extensions` → **Details** → **Site access**, or
+open the options page and click **Grant access to all sites** (the options page
+shows this warning whenever access is limited).
+
 ## Load / reload the extension
 
 1. Open `chrome://extensions`.

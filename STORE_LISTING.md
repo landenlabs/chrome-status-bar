@@ -20,6 +20,7 @@ NEW IN VERSION 1.3
 • Size filter in the image list: show only images at least a minimum size (64 pixels by default), and choose whether to include images whose size isn't known yet.
 • Tiny 1×1 images (tracking pixels and placeholders) are no longer counted or listed.
 • Images that refused to open from the list ("Referral Denied") now open, because the request names the page the image came from, as the page itself would.
+• Site access check: if Chrome's site access for the extension is limited (so the bar only appears after clicking the extension icon), the Options page says so and offers a button to grant access to all sites.
 
 NEW IN VERSION 1.2
 

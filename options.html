@@ -11,9 +11,19 @@
     footer { margin-top: 12px; color: #666; font-size: 11px; }
     footer a { color: #36c; }
     #saved { color: #2a7; margin-left: 8px; visibility: hidden; }
+    #access { border: 1px solid #e3b341; background: #fff8e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+    #access[hidden] { display: none; }
+    #access p { margin: 0 0 6px; }
+    #access-note { color: #666; font-size: 11px; margin-top: 6px; }
   </style>
 </head>
 <body>
+  <div id="access" hidden>
+    <p><b>Limited site access.</b> Chrome only lets the status bar run on sites you have approved,
+      so it won't appear on new sites until you click the extension icon.</p>
+    <button type="button" id="grant">Grant access to all sites</button>
+    <div id="access-note">Tabs that are already open show the bar after a reload.</div>
+  </div>
   <fieldset>
     <legend>Status bar position <span id="saved">Saved</span></legend>
     <label><input type="radio" name="position" value="top"> Top of the page</label>

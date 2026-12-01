@@ -11,6 +11,20 @@ chrome.storage.sync.get({ position: 'top' }, ({ position }) => {
   for (const r of radios) r.checked = r.value === position;
 });
 
+// Site access: if the user (or Chrome) limited it to "On click" or specific
+// sites, the content scripts don't run on new sites. Offer to restore it.
+const ALL_SITES = { origins: ['<all_urls>'] };
+const access = document.getElementById('access');
+function checkAccess() {
+  chrome.permissions.contains(ALL_SITES, (ok) => { access.hidden = ok; });
+}
+document.getElementById('grant').addEventListener('click', () => {
+  chrome.permissions.request(ALL_SITES, () => checkAccess());
+});
+chrome.permissions.onAdded.addListener(checkAccess);
+chrome.permissions.onRemoved.addListener(checkAccess);
+checkAccess();
+
 for (const r of radios) {
   r.addEventListener('change', () => {
     if (!r.checked) return;
