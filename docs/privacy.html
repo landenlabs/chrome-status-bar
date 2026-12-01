@@ -21,7 +21,7 @@
 </head>
 <body>
   <h1>Page Status Bar – Privacy Policy</h1>
-  <p class="updated">Last updated: November 24, 2026</p>
+  <p class="updated">Last updated: December 1, 2026</p>
 
   <p>Page Status Bar is a Chrome extension by LanDen Labs (Dennis Lang). It adds a status bar to web pages
   that shows how many links and images a page has, details about the image or video under the mouse pointer,
@@ -51,7 +51,7 @@
       is closed, and cleared when the browser closes</td>
     </tr>
     <tr>
-      <td>Your status bar position setting (top or bottom)</td>
+      <td>Your status bar settings: position (top or bottom), layout (push the page down or float over it), float opacity, and whether the bar is collapsed</td>
       <td>To remember your choice</td>
       <td>Chrome sync storage (<code>chrome.storage.sync</code>), which Chrome may sync between your own
       signed-in browsers. The developer cannot access it.</td>
@@ -62,8 +62,12 @@
   <ul>
     <li><strong>Access to all sites</strong> – needed so the status bar can appear on every page you visit
     and read the page’s links, images and videos, including videos embedded from other sites.</li>
-    <li><strong>Storage</strong> – used only for the position setting and the temporary link/image lists
+    <li><strong>Storage</strong> – used only for the status bar settings and the temporary link/image lists
     described above.</li>
+    <li><strong>Modify request headers (declarativeNetRequestWithHostAccess)</strong> – used only when you
+    open an image from the image list: for that one tab, the request names the page the image came from
+    as its Referer, as the page itself would, so image hosts with hotlink protection don't refuse it. The
+    rule is removed when the tab closes. No requests are blocked, redirected or read.</li>
   </ul>
 
   <h2>Sharing and sale of data</h2>

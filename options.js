@@ -2,14 +2,50 @@
 // Source: https://github.com/landenlabs/chrome-status-bar
 // Author: https://landenlabs.com
 // Licensed under the Apache License, Version 2.0 (see LICENSE).
-// Options page: choose where the status bar is shown. Open tabs update live.
-const radios = document.querySelectorAll('input[name="position"]');
-const saved = document.getElementById('saved');
-let hideTimer = null;
+// Options page: where the status bar is shown (top/bottom) and how (push the
+// page down or float over it). Each radio group's name is its storage key.
+// Open tabs update live.
+const DEFAULTS = { position: 'top', layout: 'push', floatOpacity: 70 };
+const radios = document.querySelectorAll('input[type="radio"]');
+const hideTimers = new Map();
 
-chrome.storage.sync.get({ position: 'top' }, ({ position }) => {
-  for (const r of radios) r.checked = r.value === position;
+// Float mode's text background opacity: a slider and a number box kept in step.
+const slider = document.getElementById('floatOpacity');
+const number = document.getElementById('floatOpacityNum');
+const opacityRow = document.getElementById('opacity-row');
+function showOpacity(v) { slider.value = v; number.value = v; }
+function updateOpacityEnabled() {
+  const on = document.querySelector('input[name="layout"][value="float"]').checked;
+  slider.disabled = number.disabled = !on;
+  opacityRow.classList.toggle('disabled', !on);
+}
+
+chrome.storage.sync.get(DEFAULTS, (s) => {
+  for (const r of radios) r.checked = r.value === s[r.name];
+  showOpacity(s.floatOpacity);
+  updateOpacityEnabled();
 });
+
+function flashSaved(fromEl) {
+  const saved = fromEl.closest('fieldset').querySelector('.saved');
+  saved.style.visibility = 'visible';
+  clearTimeout(hideTimers.get(saved));
+  hideTimers.set(saved, setTimeout(() => { saved.style.visibility = 'hidden'; }, 1200));
+}
+
+// Open tabs follow along while dragging; writes are spaced out to stay well
+// inside chrome.storage.sync's per-minute write limit.
+let opacityTimer = null;
+function saveOpacity(raw, fromEl) {
+  const v = Math.round(Math.min(100, Math.max(0, Number(raw) || 0)));
+  showOpacity(v);
+  clearTimeout(opacityTimer);
+  opacityTimer = setTimeout(() => {
+    chrome.storage.sync.set({ floatOpacity: v }, () => flashSaved(fromEl));
+  }, 150);
+}
+slider.addEventListener('input', () => saveOpacity(slider.value, slider));
+number.addEventListener('change', () => saveOpacity(number.value, number));
 
 // Site access: if the user (or Chrome) limited it to "On click" or specific
 // sites, the content scripts don't run on new sites. Offer to restore it.
@@ -28,10 +64,7 @@ checkAccess();
 for (const r of radios) {
   r.addEventListener('change', () => {
     if (!r.checked) return;
-    chrome.storage.sync.set({ position: r.value }, () => {
-      saved.style.visibility = 'visible';
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => { saved.style.visibility = 'hidden'; }, 1200);
-    });
+    if (r.name === 'layout') updateOpacityEnabled();
+    chrome.storage.sync.set({ [r.name]: r.value }, () => flashSaved(r));
   });
 }

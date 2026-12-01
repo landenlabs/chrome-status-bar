@@ -18,6 +18,14 @@ Adds a permanent status bar to the top (or bottom) of every page showing:
 The bar is rendered inside a closed shadow root so page CSS can't affect it
 (and it can't affect the page). It only runs in the top-level frame.
 
+> [!IMPORTANT]
+> **Set Site access to "On all sites" or the bar won't appear on every page.**
+> If Chrome's Site access for this extension is "On click" or "On specific
+> sites", the bar only shows up on a new site after you click the extension
+> icon. Open `chrome://extensions` → **Page Status Bar** → **Details** →
+> **Site access** and choose **On all sites**. The options page warns you when
+> access is limited and has a **Grant access to all sites** button.
+
 ## Screenshots
 
 Hovering a link shows its target URL, next to the page's link and image counts:
@@ -46,9 +54,21 @@ URL), with a filter box:
 ## Settings
 
 Open the options (right-click the extension icon → **Options**, or
-`chrome://extensions` → **Details** → **Extension options**) to choose whether
-the bar sits at the **top** (default) or **bottom** of the page. Open tabs
-update right away.
+`chrome://extensions` → **Details** → **Extension options**) to choose:
+
+- **Position:** the bar sits at the **top** (default) or **bottom** of the page.
+- **Layout:**
+  - **Push page down** (default) makes room for the bar: the page gets 22px of
+    padding, and fixed or sticky site headers are moved below the bar.
+  - **Float over page** leaves the page untouched. The bar itself is
+    invisible: only its **Links**, **Images** and **»** buttons are drawn, and
+    clicks pass through to the page everywhere else. Hover text (link URLs,
+    image and video details) appears with a dark see-through backing, whose
+    **opacity** (0–100 %, default 70 %) you set with the slider or number box
+    under this option. Use this if a site's header or menu looks broken with
+    the bar showing.
+
+Open tabs update right away.
 
 | Extension menu | Options |
 | --- | --- |
@@ -72,7 +92,9 @@ shows this warning whenever access is limited).
 2. Enable **Developer mode** (top right).
 3. Click **Load unpacked** and select this `chrome-status-bar` folder (or
    click the reload icon on the existing card after making changes).
-4. Open or reload any page — the status bar appears at the top.
+4. **On the extension's card, click Details and set Site access to "On all
+   sites"** (see the warning at the top of this page).
+5. Open or reload any page — the status bar appears at the top.
 
 ## Files
 
@@ -85,8 +107,9 @@ shows this warning whenever access is limited).
   tabs; the list is held in `chrome.storage.session` until that tab closes) and
   relays video info from iframes to the bar.
 - `list.html` / `list.js` — the link/image list page.
-- `options.html` / `options.js` — settings page (bar position, saved in
-  `chrome.storage.sync`, along with the collapsed state).
+- `options.html` / `options.js` — settings page (bar position and layout,
+  saved in `chrome.storage.sync`, along with the collapsed state) and the
+  site-access check.
 - `icons/` — `icon.svg` (48/128 px) and `icon-small.svg` (16/32 px) sources,
   plus the rendered `icon16/32/48/128.png` used by the manifest.
 - `docs/privacy.html` — privacy policy, published with GitHub Pages.
@@ -94,9 +117,10 @@ shows this warning whenever access is limited).
 ## Privacy
 
 Page Status Bar collects no data. Nothing is tracked, logged or sent anywhere;
-everything runs locally in your browser. The only thing saved is the top/bottom
-setting (in `chrome.storage.sync`), and link/image lists are kept in memory only
-until their tab closes.
+everything runs locally in your browser. The only things saved are the
+top/bottom, push/float and opacity settings and the collapsed state (in
+`chrome.storage.sync`), and link/image lists are kept in memory only until their
+tab closes.
 
 Privacy policy: <https://landenlabs.github.io/chrome-status-bar/privacy.html>
 (source: [docs/privacy.html](docs/privacy.html))

@@ -6,11 +6,16 @@
   <title>Page Status Bar options</title>
   <style>
     body { font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 16px; min-width: 260px; }
-    fieldset { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; }
+    fieldset { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
     label { display: block; margin: 4px 0; }
     footer { margin-top: 12px; color: #666; font-size: 11px; }
     footer a { color: #36c; }
-    #saved { color: #2a7; margin-left: 8px; visibility: hidden; }
+    .saved { color: #2a7; margin-left: 8px; visibility: hidden; }
+    .hint { color: #666; font-size: 11px; margin: 0 0 4px 22px; }
+    .opacity { display: flex; align-items: center; gap: 6px; margin: 6px 0 4px 22px; }
+    .opacity input[type="range"] { flex: 1 1 auto; min-width: 80px; }
+    .opacity input[type="number"] { width: 3.5em; }
+    .opacity.disabled { color: #999; }
     #access { border: 1px solid #e3b341; background: #fff8e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
     #access[hidden] { display: none; }
     #access p { margin: 0 0 6px; }
@@ -25,9 +30,24 @@
     <div id="access-note">Tabs that are already open show the bar after a reload.</div>
   </div>
   <fieldset>
-    <legend>Status bar position <span id="saved">Saved</span></legend>
+    <legend>Status bar position <span class="saved">Saved</span></legend>
     <label><input type="radio" name="position" value="top"> Top of the page</label>
     <label><input type="radio" name="position" value="bottom"> Bottom of the page</label>
+  </fieldset>
+  <fieldset>
+    <legend>Layout <span class="saved">Saved</span></legend>
+    <label><input type="radio" name="layout" value="push"> Push page down</label>
+    <div class="hint">Makes room for the bar. Site headers are moved below it.</div>
+    <label><input type="radio" name="layout" value="float"> Float over page</label>
+    <div class="hint">Leaves the page untouched. The bar is see-through and clicks pass through it
+      to the page, except on its own buttons. Use this if a site's menu looks broken.</div>
+    <div class="opacity" id="opacity-row">
+      <label for="floatOpacity" style="margin:0">Text background opacity</label>
+      <input type="range" id="floatOpacity" min="0" max="100" step="5">
+      <input type="number" id="floatOpacityNum" min="0" max="100" step="1" aria-label="Text background opacity, percent">%
+    </div>
+    <div class="hint">The bar is invisible except for its buttons; this sets how solid the dark
+      backing behind the hover text is (0% = text only).</div>
   </fieldset>
   <footer>
     Copyright LanDen Labs - Dennis Lang 2026<br>

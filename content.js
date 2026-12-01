@@ -11,6 +11,7 @@
   const BAR_HEIGHT = 22;
   const FONT = '12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const ELLIPSIS = '...';
+  const TEXT_PAD = 6; // float mode: side padding of the hover text's backing
 
   // ---------- Build the bar inside a closed shadow root (isolated from page CSS) ----------
   const host = document.createElement('div');
@@ -56,28 +57,54 @@
       :host([data-collapsed]) .bar { width: auto; padding: 0 2px; border-left-width: 1px; }
       :host([data-collapsed][data-pos="top"]) .bar { border-bottom-left-radius: 6px; }
       :host([data-collapsed][data-pos="bottom"]) .bar { border-top-left-radius: 6px; }
+      /* Float: drawn over the page without moving it. The bar itself is invisible
+         and lets clicks through to the page; only its buttons stay solid, and the
+         hover text gets a see-through backing (--psb-alpha, set from Options)
+         while there is text to show. */
+      :host([data-float]) .bar {
+        pointer-events: none; background: transparent; border-color: transparent;
+      }
+      :host([data-float]) .bar button { pointer-events: auto; background: #1f2328; }
+      :host([data-float]) .bar button:hover { background: #30363d; }
+      :host([data-float]) .img:not(:empty), :host([data-float]) .url .t:not(:empty) {
+        background: rgba(31, 35, 40, var(--psb-alpha, 0.7));
+        padding: 0 ${TEXT_PAD}px; border-radius: 4px; text-shadow: 0 0 2px #000;
+      }
+      :host([data-float]) .url .t:not(:empty) { display: inline-block; }
     </style>
     <div class="bar">
       <span class="counts">
         <button type="button" class="links" title="List all links in a new tab">Links: <b>0</b></button>
         <button type="button" class="images" title="List all images in a new tab">Images: <b>0</b></button>
       </span>
-      <span class="info"><span class="img"></span><span class="url"></span></span>
+      <span class="info"><span class="img"></span><span class="url"><span class="t"></span></span></span>
       <button type="button" class="toggle"></button>
     </div>`;
   const linksBtn = root.querySelector('button.links');
   const imagesBtn = root.querySelector('button.images');
   const infoEl = root.querySelector('.info');
   const imgEl = root.querySelector('.img');
-  const urlEl = root.querySelector('.url');
+  const urlEl = root.querySelector('.url'); // sized by the flex layout (for truncation)
+  const urlText = urlEl.querySelector('.t'); // holds the text (backed in float mode)
   const toggleBtn = root.querySelector('button.toggle');
 
   // Keep page content from being hidden behind the bar.
   const pad = document.createElement('style');
 
-  // ---------- Position (top/bottom) and collapsed state, stored in chrome.storage.sync ----------
+  // ---------- Position (top/bottom), layout (push/float) and collapsed state, stored in chrome.storage.sync ----------
   let barPos = null;
   let collapsed = false;
+  let floating = false; // layout 'float': over the page, page left untouched
+  function applyLayout(l) {
+    floating = l === 'float';
+    if (barPos) layout();
+  }
+  // Float mode: opacity (0-100 %) of the hover text's backing.
+  function applyFloatOpacity(pct) {
+    const n = Number(pct);
+    const a = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) / 100 : 0.7;
+    host.style.setProperty('--psb-alpha', String(a));
+  }
   function applyPosition(pos) {
     pos = pos === 'bottom' ? 'bottom' : 'top';
     if (barPos && barPos !== pos) restoreShifted();
@@ -91,16 +118,19 @@
   function layout() {
     host.setAttribute('data-pos', barPos);
     host.toggleAttribute('data-collapsed', collapsed);
+    host.toggleAttribute('data-float', floating);
+    host.style.pointerEvents = floating ? 'none' : 'auto';
     host.style.top = barPos === 'top' ? '0' : 'auto';
     host.style.bottom = barPos === 'bottom' ? '0' : 'auto';
     host.style.left = collapsed ? 'auto' : '0'; // collapsed: shrink to a tab on the right
     toggleBtn.textContent = collapsed ? '\u00ab' : '\u00bb'; // « expand, » collapse
     toggleBtn.title = collapsed ? 'Show the status bar' : 'Hide the status bar';
-    // Collapsed: give the page its space back and undo the fixed-element offsets.
-    pad.textContent = collapsed ? '' : `html { padding-${barPos}: ${BAR_HEIGHT}px !important; }`;
+    // Collapsed or floating: give the page its space back and undo the fixed-element offsets.
+    const push = !collapsed && !floating;
+    pad.textContent = push ? `html { padding-${barPos}: ${BAR_HEIGHT}px !important; }` : '';
     if (!host.isConnected) document.documentElement.appendChild(host);
     if (!pad.isConnected) (document.head || document.documentElement).appendChild(pad);
-    if (collapsed) restoreShifted(); else shiftFixed();
+    if (push) shiftFixed(); else restoreShifted();
   }
   toggleBtn.addEventListener('click', () => {
     applyCollapsed(!collapsed);
@@ -114,8 +144,31 @@
   // ---------- Push fixed/sticky page elements out from under the bar ----------
   // Padding on <html> moves normal content, but fixed and sticky elements (site
   // headers, nav bars, cookie banners) are placed relative to the viewport, so
-  // they would still sit under the bar. Offset the ones touching the bar's edge.
+  // they would still sit under the bar. Offset every one placed from the bar's
+  // edge, not only those touching it: a site's second sticky row (e.g. a tab
+  // strip at top:52px under a 64px header) must move with the header, or the
+  // header slides down over it.
   const shifted = new Map(); // el -> { prop, value, priority } (original inline style)
+
+  // True if `el`'s top/bottom is measured from the window. A fixed element inside
+  // a transformed/filtered/contained ancestor is placed relative to that ancestor,
+  // and a sticky element inside a scrolling box sticks to that box; the page
+  // padding doesn't apply to either, so shifting them would misplace them.
+  function anchoredToWindow(el, pos) {
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (pos === 'fixed') {
+        if (cs.transform !== 'none' || cs.translate !== 'none' || cs.scale !== 'none' ||
+            cs.rotate !== 'none' || cs.perspective !== 'none' || cs.filter !== 'none' ||
+            cs.backdropFilter !== 'none' || /paint|layout|strict|content/.test(cs.contain) ||
+            /transform|perspective|filter/.test(cs.willChange)) return false;
+      } else if (!/^(visible|clip)$/.test(cs.overflowY) || !/^(visible|clip)$/.test(cs.overflowX)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function restoreShifted() {
     for (const [el, o] of shifted) {
       if (o.value) el.style.setProperty(o.prop, o.value, o.priority);
@@ -125,8 +178,11 @@
   }
   function shiftFixed() {
     shiftTimer = null;
-    if (!barPos || collapsed || !document.body) return;
+    if (!barPos || collapsed || floating || !document.body) return;
     const prop = barPos; // 'top' or 'bottom'
+    // Elements placed in the far half of the window are anchored to the other edge
+    // in practice (top: calc(100% - 60px) and the like); leave those alone.
+    const maxOffset = window.innerHeight / 2;
     for (const el of shifted.keys()) if (!el.isConnected) shifted.delete(el);
     for (const el of document.body.querySelectorAll('*')) {
       if (shifted.has(el)) continue;
@@ -134,7 +190,9 @@
       if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
       if (cs.display === 'none') continue;
       const v = parseFloat(cs[prop]);
-      if (!(v >= 0 && v < BAR_HEIGHT)) continue; // 'auto' -> NaN, skipped
+      // 'auto' -> NaN, skipped. Negative: slid off-screen (auto-hiding headers).
+      if (!(v >= 0 && v < maxOffset)) continue;
+      if (!anchoredToWindow(el, cs.position)) continue;
       shifted.set(el, {
         prop,
         value: el.style.getPropertyValue(prop),
@@ -153,13 +211,17 @@
   });
 
   // The bar is attached once the stored setting is known, so it doesn't jump.
-  chrome.storage.sync.get({ position: 'top', collapsed: false }, (s) => {
+  chrome.storage.sync.get({ position: 'top', collapsed: false, layout: 'push', floatOpacity: 70 }, (s) => {
     collapsed = !!(s && s.collapsed);
+    floating = !!(s && s.layout === 'float');
+    applyFloatOpacity(s && s.floatOpacity);
     applyPosition(s && s.position);
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
     if (changes.collapsed) applyCollapsed(changes.collapsed.newValue);
+    if (changes.layout) applyLayout(changes.layout.newValue);
+    if (changes.floatOpacity) applyFloatOpacity(changes.floatOpacity.newValue);
     if (changes.position) applyPosition(changes.position.newValue);
   });
 
@@ -356,7 +418,7 @@
     infoEl.classList.remove('has-img');
     urlEl.classList.remove('src');
     imgEl.textContent = '';
-    urlEl.textContent = '';
+    urlText.textContent = '';
     urlEl.title = '';
     if (!current) return;
 
@@ -388,8 +450,9 @@
     const shown = stripScheme(url);
     urlEl.title = url;
     // Layout is synchronous: width available to the url span after the media text is placed.
-    const avail = urlEl.getBoundingClientRect().width - measure(prefix) - 2;
-    urlEl.textContent = prefix + truncateMiddle(shown, avail);
+    const textPad = floating ? 2 * TEXT_PAD : 0;
+    const avail = urlEl.getBoundingClientRect().width - measure(prefix) - textPad - 2;
+    urlText.textContent = prefix + truncateMiddle(shown, avail);
   }
 
   function setCurrent(next) {
