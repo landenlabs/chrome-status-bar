@@ -51,7 +51,7 @@
       is closed, and cleared when the browser closes</td>
     </tr>
     <tr>
-      <td>Your status bar settings: position (top or bottom), layout (push the page down or float over it), float opacity, and whether the bar is collapsed</td>
+      <td>Your status bar settings: on or off, position (top or bottom), layout (push the page down or float over it), float opacity, and whether the bar is collapsed</td>
       <td>To remember your choice</td>
       <td>Chrome sync storage (<code>chrome.storage.sync</code>), which Chrome may sync between your own
       signed-in browsers. The developer cannot access it.</td>
@@ -64,6 +64,8 @@
     and read the page’s links, images and videos, including videos embedded from other sites.</li>
     <li><strong>Storage</strong> – used only for the status bar settings and the temporary link/image lists
     described above.</li>
+    <li><strong>Context menus</strong> – used only to show the extension's version in the right-click
+    menu of its toolbar icon.</li>
     <li><strong>Modify request headers (declarativeNetRequestWithHostAccess)</strong> – used only when you
     open an image from the image list: for that one tab, the request names the page the image came from
     as its Referer, as the page itself would, so image hosts with hotlink protection don't refuse it. The

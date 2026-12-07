@@ -30,9 +30,15 @@ if not exist dist mkdir dist
 set ZIP=dist\page-status-bar-%VERSION%.zip
 if exist "%ZIP%" del "%ZIP%"
 
+rem Release date for the Options page; removed again after zipping.
+for /f "usebackq delims=" %%d in (`powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"`) do set BUILD_DATE=%%d
+> build-info.json echo { "version": "%VERSION%", "date": "%BUILD_DATE%" }
+
 rem -a picks the archive format from the .zip extension
-tar -a -c -f "%ZIP%" %FILES%
-if errorlevel 1 (
+tar -a -c -f "%ZIP%" %FILES% build-info.json
+set TAR_ERR=%ERRORLEVEL%
+del build-info.json
+if not "%TAR_ERR%"=="0" (
   echo ERROR: tar failed
   exit /b 1
 )

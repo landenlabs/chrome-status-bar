@@ -34,7 +34,13 @@ Shows a status bar on web pages with the page's link and image counts and detail
 **storage**
 
 ```text
-Saves the user's status bar settings (top or bottom position, push or float layout, float opacity, collapsed or expanded) in chrome.storage.sync, and holds a link or image list in chrome.storage.session (memory only) between the page that collects it and the list tab that shows it, until that tab is closed.
+Saves the user's status bar settings (on or off, top or bottom position, push or float layout, float opacity, collapsed or expanded) in chrome.storage.sync, and holds a link or image list in chrome.storage.session (memory only) between the page that collects it and the list tab that shows it, until that tab is closed.
+```
+
+**contextMenus**
+
+```text
+Adds one greyed-out line to the right-click menu of the extension's toolbar icon showing the extension's version. No menu items are added to web pages.
 ```
 
 **declarativeNetRequestWithHostAccess**
@@ -65,6 +71,12 @@ See what's on a page at a glance. Page Status Bar adds a slim, always-visible st
 IMPORTANT: TURN ON "ON ALL SITES"
 
 For the bar to appear automatically on every page, Chrome's Site access for this extension must be set to "On all sites". If it is set to "On click" or "On specific sites", the bar only appears on a new site after you click the extension icon. To change it, open chrome://extensions, click Details on Page Status Bar, and under Site access choose "On all sites". The extension's Options page also warns you when access is limited and has a button to grant access to all sites.
+
+NEW IN VERSION 1.4
+
+• On/off from the toolbar: click the extension's pinned icon to turn the status bar off or on in every tab. While it is off, the icon shows an OFF badge.
+• Version info: right-click the extension icon to see its version. The Options page shows the version and release date.
+• Float over page is now the default layout, and the hover text has a solid dark backing with brighter text for better contrast.
 
 NEW IN VERSION 1.3
 
@@ -116,7 +128,7 @@ TOP OR BOTTOM, YOUR CHOICE
 
 Open the extension's Options to put the bar at the top (the default) or the bottom of the page. The change takes effect right away in all open tabs. Placing the bar at the top keeps it clear of Chrome's own link preview bubble in the lower-left corner.
 
-You can also choose how the bar makes room: push the page down (the default), or float the bar over the page so the site's layout is never changed.
+You can also choose how the bar makes room: float the bar over the page so the site's layout is never changed (the default), or push the page down to make room for it.
 
 DESIGNED NOT TO GET IN THE WAY
 
@@ -128,7 +140,7 @@ DESIGNED NOT TO GET IN THE WAY
 
 PRIVACY FIRST
 
-Page Status Bar collects no data. Nothing is tracked, logged or sent anywhere, and everything runs locally in your browser. The only things it saves are your top/bottom, push/float and opacity preferences and whether the bar is collapsed, kept in Chrome's built-in sync storage. When you open a link or image list, that list is held in memory only until you close its tab. It needs access to all sites only so it can show the bar on every page you visit.
+Page Status Bar collects no data. Nothing is tracked, logged or sent anywhere, and everything runs locally in your browser. The only things it saves are whether the bar is on, your top/bottom, push/float and opacity preferences and whether the bar is collapsed, kept in Chrome's built-in sync storage. When you open a link or image list, that list is held in memory only until you close its tab. It needs access to all sites only so it can show the bar on every page you visit.
 
 GREAT FOR
 

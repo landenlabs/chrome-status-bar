@@ -40,7 +40,7 @@
       .counts b { color: #e6edf3; font-weight: 600; }
       .info { flex: 1 1 auto; min-width: 0; display: flex; gap: 10px; overflow: hidden; }
       .img { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #f2cc60; }
-      .url { flex: 1 1 0; min-width: 0; overflow: hidden; color: #79c0ff; }
+      .url { flex: 1 1 0; min-width: 0; overflow: hidden; color: #8fd3ff; }
       .info.has-img .img { max-width: 65%; }
       .url.src { color: #a5d6a7; }
       :host([data-pos="bottom"]) .bar { border-top-width: 1px; }
@@ -67,7 +67,7 @@
       :host([data-float]) .bar button { pointer-events: auto; background: #1f2328; }
       :host([data-float]) .bar button:hover { background: #30363d; }
       :host([data-float]) .img:not(:empty), :host([data-float]) .url .t:not(:empty) {
-        background: rgba(31, 35, 40, var(--psb-alpha, 0.7));
+        background: rgba(31, 35, 40, var(--psb-alpha, 1));
         padding: 0 ${TEXT_PAD}px; border-radius: 4px; text-shadow: 0 0 2px #000;
       }
       :host([data-float]) .url .t:not(:empty) { display: inline-block; }
@@ -91,18 +91,19 @@
   // Keep page content from being hidden behind the bar.
   const pad = document.createElement('style');
 
-  // ---------- Position (top/bottom), layout (push/float) and collapsed state, stored in chrome.storage.sync ----------
+  // ---------- On/off, position (top/bottom), layout (push/float) and collapsed state, stored in chrome.storage.sync ----------
   let barPos = null;
+  let enabled = true; // turned off from the toolbar icon (background.js): bar removed entirely
   let collapsed = false;
   let floating = false; // layout 'float': over the page, page left untouched
   function applyLayout(l) {
-    floating = l === 'float';
+    floating = l !== 'push';
     if (barPos) layout();
   }
   // Float mode: opacity (0-100 %) of the hover text's backing.
   function applyFloatOpacity(pct) {
     const n = Number(pct);
-    const a = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) / 100 : 0.7;
+    const a = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) / 100 : 1;
     host.style.setProperty('--psb-alpha', String(a));
   }
   function applyPosition(pos) {
@@ -115,7 +116,17 @@
     collapsed = !!c;
     if (barPos) layout();
   }
+  function applyEnabled(e) {
+    enabled = e !== false;
+    if (barPos) layout();
+  }
   function layout() {
+    if (!enabled) { // off: take the bar out and leave the page exactly as it was
+      host.remove();
+      pad.remove();
+      restoreShifted();
+      return;
+    }
     host.setAttribute('data-pos', barPos);
     host.toggleAttribute('data-collapsed', collapsed);
     host.toggleAttribute('data-float', floating);
@@ -178,7 +189,7 @@
   }
   function shiftFixed() {
     shiftTimer = null;
-    if (!barPos || collapsed || floating || !document.body) return;
+    if (!barPos || !enabled || collapsed || floating || !document.body) return;
     const prop = barPos; // 'top' or 'bottom'
     // Elements placed in the far half of the window are anchored to the other edge
     // in practice (top: calc(100% - 60px) and the like); leave those alone.
@@ -211,14 +222,16 @@
   });
 
   // The bar is attached once the stored setting is known, so it doesn't jump.
-  chrome.storage.sync.get({ position: 'top', collapsed: false, layout: 'push', floatOpacity: 70 }, (s) => {
+  chrome.storage.sync.get({ enabled: true, position: 'top', collapsed: false, layout: 'float', floatOpacity: 100 }, (s) => {
+    enabled = !(s && s.enabled === false);
     collapsed = !!(s && s.collapsed);
-    floating = !!(s && s.layout === 'float');
+    floating = !(s && s.layout === 'push');
     applyFloatOpacity(s && s.floatOpacity);
     applyPosition(s && s.position);
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
+    if (changes.enabled) applyEnabled(changes.enabled.newValue);
     if (changes.collapsed) applyCollapsed(changes.collapsed.newValue);
     if (changes.layout) applyLayout(changes.layout.newValue);
     if (changes.floatOpacity) applyFloatOpacity(changes.floatOpacity.newValue);
@@ -298,7 +311,7 @@
 
   // Re-attach if a page script wipes our element out.
   new MutationObserver(() => {
-    if (!host.isConnected && host.hasAttribute('data-pos')) document.documentElement.appendChild(host);
+    if (enabled && !host.isConnected && host.hasAttribute('data-pos')) document.documentElement.appendChild(host);
   }).observe(document.documentElement, { childList: true });
 
   // ---------- Text measurement + middle truncation ----------

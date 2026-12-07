@@ -6,16 +6,21 @@
   <title>Page Status Bar options</title>
   <style>
     body { font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 16px; min-width: 260px; }
-    fieldset { border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+    fieldset { min-width: 0; border: 1px solid #ccc; border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
     label { display: block; margin: 4px 0; }
     footer { margin-top: 12px; color: #666; font-size: 11px; }
     footer a { color: #36c; }
+    #version { color: #333; margin-bottom: 4px; }
     .saved { color: #2a7; margin-left: 8px; visibility: hidden; }
     .hint { color: #666; font-size: 11px; margin: 0 0 4px 22px; }
-    .opacity { display: flex; align-items: center; gap: 6px; margin: 6px 0 4px 22px; }
+    .opacity { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px 44px; }
     .opacity input[type="range"] { flex: 1 1 auto; min-width: 80px; }
     .opacity input[type="number"] { width: 3.5em; }
     .opacity.disabled { color: #999; }
+    .hint.sub { margin-left: 44px; margin-bottom: 8px; }
+    .tag { color: #2a7; font-size: 11px; }
+    .position { display: flex; align-items: center; gap: 12px; margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid #eee; }
+    .position label { margin: 0; }
     #access { border: 1px solid #e3b341; background: #fff8e1; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
     #access[hidden] { display: none; }
     #access p { margin: 0 0 6px; }
@@ -30,26 +35,28 @@
     <div id="access-note">Tabs that are already open show the bar after a reload.</div>
   </div>
   <fieldset>
-    <legend>Status bar position <span class="saved">Saved</span></legend>
-    <label><input type="radio" name="position" value="top"> Top of the page</label>
-    <label><input type="radio" name="position" value="bottom"> Bottom of the page</label>
-  </fieldset>
-  <fieldset>
-    <legend>Layout <span class="saved">Saved</span></legend>
-    <label><input type="radio" name="layout" value="push"> Push page down</label>
-    <div class="hint">Makes room for the bar. Site headers are moved below it.</div>
-    <label><input type="radio" name="layout" value="float"> Float over page</label>
+    <legend>Status bar style <span class="saved">Saved</span></legend>
+    <label><input type="radio" name="layout" value="float"> Float over page <span class="tag">recommended</span></label>
     <div class="hint">Leaves the page untouched. The bar is see-through and clicks pass through it
-      to the page, except on its own buttons. Use this if a site's menu looks broken.</div>
+      to the page, except on its own buttons.</div>
     <div class="opacity" id="opacity-row">
-      <label for="floatOpacity" style="margin:0">Text background opacity</label>
+      <label for="floatOpacity" style="margin:0">Background opacity</label>
       <input type="range" id="floatOpacity" min="0" max="100" step="5">
-      <input type="number" id="floatOpacityNum" min="0" max="100" step="1" aria-label="Text background opacity, percent">%
+      <input type="number" id="floatOpacityNum" min="0" max="100" step="1" aria-label="Background opacity, percent">%
     </div>
-    <div class="hint">The bar is invisible except for its buttons; this sets how solid the dark
-      backing behind the hover text is (0% = text only).</div>
+    <div class="hint sub">How solid the dark backing behind the hover text is (0% = text only).</div>
+    <label><input type="radio" name="layout" value="push"> Push page down</label>
+    <div class="hint">Makes room for the bar. Site headers are moved below it. Some sites' menus
+      may look broken with this.</div>
+    <div class="position">
+      <span>Position:</span>
+      <label><input type="radio" name="position" value="top"> Top</label>
+      <label><input type="radio" name="position" value="bottom"> Bottom</label>
+      <span>of the page</span>
+    </div>
   </fieldset>
   <footer>
+    <div id="version"></div>
     Copyright LanDen Labs - Dennis Lang 2026<br>
     <a href="https://github.com/landenlabs/chrome-status-bar" target="_blank" rel="noopener">Source on GitHub</a> ·
     <a href="https://landenlabs.com" target="_blank" rel="noopener">landenlabs.com</a>

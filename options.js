@@ -5,7 +5,7 @@
 // Options page: where the status bar is shown (top/bottom) and how (push the
 // page down or float over it). Each radio group's name is its storage key.
 // Open tabs update live.
-const DEFAULTS = { position: 'top', layout: 'push', floatOpacity: 70 };
+const DEFAULTS = { position: 'top', layout: 'float', floatOpacity: 100 };
 const radios = document.querySelectorAll('input[type="radio"]');
 const hideTimers = new Map();
 
@@ -68,3 +68,18 @@ for (const r of radios) {
     chrome.storage.sync.set({ [r.name]: r.value }, () => flashSaved(r));
   });
 }
+
+// Version from the manifest, plus the release date that build.bash / build.bat
+// stamp into build-info.json in the store zip. An unpacked copy has no stamp,
+// so only the version shows.
+const versionEl = document.getElementById('version');
+versionEl.textContent = `Version ${chrome.runtime.getManifest().version}`;
+fetch('build-info.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => {
+    const d = info && info.date ? new Date(`${info.date}T12:00:00`) : null;
+    if (!d || isNaN(d)) return;
+    const when = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    versionEl.textContent += ` · Updated ${when}`;
+  })
+  .catch(() => {});

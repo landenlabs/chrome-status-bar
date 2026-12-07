@@ -51,22 +51,34 @@ URL), with a filter box:
 
 ![List of images opened from the status bar](screens/image-links.png)
 
+## Toolbar icon
+
+- **Click** the pinned extension icon to turn the status bar **off** or **on**
+  in every tab. While it is off the icon shows an **OFF** badge and pages are
+  left exactly as the site made them. (If Chrome's **Site access** is limited
+  to *On click*, the click grants access to the site instead; see below.)
+- **Right-click** the icon to see the extension's **version** and to open
+  **Options**. The options page also shows the version and, for a store build,
+  the date it was released.
+
 ## Settings
 
 Open the options (right-click the extension icon → **Options**, or
 `chrome://extensions` → **Details** → **Extension options**) to choose:
 
-- **Position:** the bar sits at the **top** (default) or **bottom** of the page.
-- **Layout:**
-  - **Push page down** (default) makes room for the bar: the page gets 22px of
-    padding, and fixed or sticky site headers are moved below the bar.
-  - **Float over page** leaves the page untouched. The bar itself is
-    invisible: only its **Links**, **Images** and **»** buttons are drawn, and
-    clicks pass through to the page everywhere else. Hover text (link URLs,
-    image and video details) appears with a dark see-through backing, whose
-    **opacity** (0–100 %, default 70 %) you set with the slider or number box
-    under this option. Use this if a site's header or menu looks broken with
-    the bar showing.
+Everything is under **Status bar style**:
+
+- **Float over page** (default, recommended) leaves the page untouched. The
+  bar itself is invisible: only its **Links**, **Images** and **»** buttons
+  are drawn, and clicks pass through to the page everywhere else. Hover text
+  (link URLs, image and video details) appears on a dark backing whose
+  **background opacity** (0–100 %, default 100 %, solid like the buttons) you
+  set with the slider or number box under this option.
+- **Push page down** makes room for the bar: the page gets 22px of padding,
+  and fixed or sticky site headers are moved below the bar. Some sites' menus
+  can look broken with this; switch to Float if so.
+- **Position:** the bar sits at the **top** (default) or **bottom** of the
+  page, in either style.
 
 Open tabs update right away.
 
@@ -105,11 +117,15 @@ shows this warning whenever access is limited).
   Vimeo, search-result previews) to the bar through `background.js`.
 - `background.js` — opens the link/image list tab (content scripts can't open
   tabs; the list is held in `chrome.storage.session` until that tab closes) and
-  relays video info from iframes to the bar.
+  relays video info from iframes to the bar. Also handles the toolbar icon:
+  click to turn the bar off/on (`enabled` in `chrome.storage.sync`, shown as an
+  OFF badge) and the right-click menu's version line.
 - `list.html` / `list.js` — the link/image list page.
 - `options.html` / `options.js` — settings page (bar position and layout,
   saved in `chrome.storage.sync`, along with the collapsed state) and the
-  site-access check.
+  site-access check. Shows the version and the release date from
+  `build-info.json`, which `build.bash` / `build.bat` write into the store zip
+  (an unpacked copy has none, so only the version shows).
 - `icons/` — `icon.svg` (48/128 px) and `icon-small.svg` (16/32 px) sources,
   plus the rendered `icon16/32/48/128.png` used by the manifest.
 - `docs/privacy.html` — privacy policy, published with GitHub Pages.
@@ -118,7 +134,7 @@ shows this warning whenever access is limited).
 
 Page Status Bar collects no data. Nothing is tracked, logged or sent anywhere;
 everything runs locally in your browser. The only things saved are the
-top/bottom, push/float and opacity settings and the collapsed state (in
+on/off, top/bottom, push/float and opacity settings and the collapsed state (in
 `chrome.storage.sync`), and link/image lists are kept in memory only until their
 tab closes.
 

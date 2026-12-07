@@ -93,3 +93,47 @@ chrome.tabs.onRemoved.addListener((tabId) => {
     if (s && s[key]) chrome.storage.session.remove([key, s[key]]);
   });
 });
+
+// ---------- Toolbar icon: click turns the bar off/on in every tab ----------
+// The setting lives in chrome.storage.sync ('enabled', default on); each tab's
+// content script listens for the change. While off, the icon shows an "OFF" badge.
+// With site access limited to "On click", a click is how the user lets the bar
+// run on a site, so it must not also turn the bar off: toggle only with full access.
+chrome.action.onClicked.addListener(() => {
+  chrome.permissions.contains({ origins: ['<all_urls>'] }, (allSites) => {
+    if (!allSites) return;
+    chrome.storage.sync.get({ enabled: true }, (s) => {
+      chrome.storage.sync.set({ enabled: s.enabled === false });
+    });
+  });
+});
+
+function showEnabled(enabled) {
+  chrome.action.setBadgeText({ text: enabled ? '' : 'OFF' });
+  chrome.action.setBadgeBackgroundColor({ color: '#6e7681' });
+  chrome.action.setTitle({
+    title: `Page Status Bar ${chrome.runtime.getManifest().version}: ` +
+      (enabled ? 'on (click to turn off)' : 'off (click to turn on)'),
+  });
+}
+function refreshIcon() {
+  chrome.storage.sync.get({ enabled: true }, (s) => showEnabled(s.enabled !== false));
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' && changes.enabled) showEnabled(changes.enabled.newValue !== false);
+});
+
+// Right-click menu on the icon: the version, shown as a greyed-out line.
+function addMenu() {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: 'version',
+      title: `Version ${chrome.runtime.getManifest().version}`,
+      contexts: ['action'],
+      enabled: false,
+    });
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => { addMenu(); refreshIcon(); });
+chrome.runtime.onStartup.addListener(refreshIcon);
