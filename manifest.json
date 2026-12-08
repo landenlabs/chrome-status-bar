@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Page Status Bar",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Status bar that floats over the page or pushes it down, showing link/image counts and link, image and video info on hover.",
   "homepage_url": "https://github.com/landenlabs/chrome-status-bar",
   "icons": {

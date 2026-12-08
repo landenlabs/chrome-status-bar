@@ -72,6 +72,10 @@ IMPORTANT: TURN ON "ON ALL SITES"
 
 For the bar to appear automatically on every page, Chrome's Site access for this extension must be set to "On all sites". If it is set to "On click" or "On specific sites", the bar only appears on a new site after you click the extension icon. To change it, open chrome://extensions, click Details on Page Status Bar, and under Site access choose "On all sites". The extension's Options page also warns you when access is limited and has a button to grant access to all sites.
 
+NEW IN VERSION 1.5
+
+• Image list is now a table with Width, Height, Type, Text and Link columns. Click a column header to sort by it, click again for descending, and a third time to return to page order. The filter box and Min Size filter still apply.
+
 NEW IN VERSION 1.4
 
 • On/off from the toolbar: click the extension's pinned icon to turn the status bar off or on in every tab. While it is off, the icon shows an OFF badge.

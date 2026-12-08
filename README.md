@@ -46,8 +46,10 @@ and URL), with a filter box:
 
 ![List of links opened from the status bar](screens/list-of-links.png)
 
-Clicking **Images** opens a tab listing every image (alt text, size, type and
-URL), with a filter box:
+Clicking **Images** opens a tab with a table of every image (width, height,
+type, alt text and link). Click a column header to sort by it (again for
+descending, a third time for page order). The filter box and **Min Size**
+still narrow the list:
 
 ![List of images opened from the status bar](screens/image-links.png)
 

@@ -38,8 +38,8 @@
     body.dragging { cursor: col-resize; user-select: none; }
     body.images #viewer { display: flex; flex: 1 1 0; min-width: 120px; flex-direction: column; }
 
-    /* One row per item, trimmed to the pane width. */
-    .row {
+    /* Links: one row per item, trimmed to the pane width. */
+    div.row {
       display: flex; gap: 12px; align-items: baseline;
       padding: 3px 2px; border-bottom: 1px solid #eaeef2; white-space: nowrap;
     }
@@ -47,6 +47,25 @@
     body.images .row { cursor: pointer; }
     .row.selected { background: #ddf4ff; }
     .row > * { overflow: hidden; text-overflow: ellipsis; }
+
+    /* Images: a table with sortable columns, cells trimmed to the column width. */
+    table.grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .grid th, .grid td {
+      padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border-bottom: 1px solid #eaeef2; text-align: left;
+    }
+    .grid th {
+      position: sticky; top: 0; z-index: 1; background: #f6f8fa; font-weight: 600;
+      border-bottom: 1px solid #d0d7de; cursor: pointer; user-select: none;
+    }
+    .grid th:hover { background: #eaeef2; }
+    .grid th .arrow { color: #57606a; margin-left: 4px; }
+    .grid th.n, .grid td.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .grid col.c-w, .grid col.c-h { width: 7ch; }
+    .grid col.c-type { width: 8ch; }
+    .grid col.c-text { width: 35%; }
+    .grid td.unknown { color: #8c959f; }
+    .grid td.type { color: #9a6700; }
     .num { flex: 0 0 auto; min-width: 3ch; text-align: right; color: #8c959f; font-variant-numeric: tabular-nums; }
     .text { flex: 0 1 auto; max-width: 45%; }
     .text.none { color: #8c959f; font-style: italic; }

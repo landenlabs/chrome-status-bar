@@ -48,45 +48,140 @@ function render(data) {
   src.title = data.pageUrl;
   sourceEl.appendChild(src);
 
+  if (isImages) renderImageTable(data.items);
+  else renderLinkList(data.items);
+  applyFilter();
+}
+
+function urlLink(url) {
+  const a = el('a', 'url', url);
+  a.href = url;
+  a.title = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+
+function textCell(tag, item, none) {
+  const text = item.text || none;
+  const e = el(tag, item.text ? 'text' : 'text none', text);
+  e.title = text;
+  return e;
+}
+
+// Links: numbered rows of text and URL.
+function renderLinkList(items) {
   const frag = document.createDocumentFragment();
-  data.items.forEach((item, i) => {
+  items.forEach((item, i) => {
     const row = el('div', 'row');
     row.appendChild(el('span', 'num', i + 1));
-
-    const text = item.text || (isImages ? '(no alt text)' : '(no text)');
-    const textEl = el('span', item.text ? 'text' : 'text none', text);
-    textEl.title = text;
-    row.appendChild(textEl);
-
+    row.appendChild(textCell('span', item, '(no text)'));
     if (item.info) row.appendChild(el('span', 'info', item.info));
-
-    const url = el('a', 'url', item.url);
-    url.href = item.url;
-    url.title = item.url;
-    url.target = '_blank';
-    url.rel = 'noopener noreferrer';
-    row.appendChild(url);
-
-    const entry = { row, item, haystack: `${item.text || ''} ${item.info || ''} ${item.url}`.toLowerCase() };
-    if (isImages) {
-      // Plain click shows the image in the viewer; Cmd/Ctrl/middle-click opens a tab.
-      row.addEventListener('click', (e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        if (e.metaKey || e.ctrlKey) openImageTab(item.url, true);
-        else select(entry);
-      });
-      url.addEventListener('auxclick', (e) => {
-        if (e.button !== 1) return;
-        e.preventDefault();
-        openImageTab(item.url, true);
-      });
-    }
+    row.appendChild(urlLink(item.url));
     frag.appendChild(row);
-    rows.push(entry);
+    rows.push({ row, item, haystack: `${item.text || ''} ${item.info || ''} ${item.url}`.toLowerCase() });
   });
   listEl.appendChild(frag);
-  applyFilter();
+}
+
+// Images: a table whose column headers sort it.
+// Each header click cycles ascending → descending → page order.
+const COLUMNS = [
+  { key: 'width', label: 'Width', cls: 'c-w', numeric: true },
+  { key: 'height', label: 'Height', cls: 'c-h', numeric: true },
+  { key: 'type', label: 'Type', cls: 'c-type' },
+  { key: 'text', label: 'Text', cls: 'c-text' },
+  { key: 'url', label: 'Link', cls: 'c-url' },
+];
+let tbody = null;
+let sortKey = null;
+let sortDir = 0; // 1 ascending, -1 descending, 0 page order
+
+// Older lists stored before items had a type field: take it from the info text.
+const typeOf = (item) => item.type ?? (item.info || '').split(' · ').slice(1).join(' ');
+
+function renderImageTable(items) {
+  const table = el('table', 'grid');
+  const colgroup = el('colgroup');
+  const headRow = el('tr');
+  for (const c of COLUMNS) {
+    colgroup.appendChild(el('col', c.cls));
+    const th = el('th', c.numeric ? 'n' : '', c.label);
+    th.dataset.key = c.key;
+    th.title = `Sort by ${c.label.toLowerCase()}`;
+    th.appendChild(el('span', 'arrow'));
+    th.addEventListener('click', () => sortBy(c.key));
+    headRow.appendChild(th);
+  }
+  const thead = el('thead');
+  thead.appendChild(headRow);
+  tbody = el('tbody');
+  table.append(colgroup, thead, tbody);
+
+  items.forEach((item, i) => {
+    const row = el('tr', 'row');
+    const unknown = item.status || 'unknown';
+    for (const dim of ['width', 'height']) {
+      const td = el('td', item[dim] ? 'n' : 'n unknown', item[dim] || '?');
+      if (!item[dim]) td.title = `Size unknown (${unknown})`;
+      row.appendChild(td);
+    }
+    const type = typeOf(item);
+    row.appendChild(el('td', 'type', type));
+    row.appendChild(textCell('td', item, '(no alt text)'));
+    const urlTd = el('td');
+    const url = urlLink(item.url);
+    urlTd.appendChild(url);
+    row.appendChild(urlTd);
+
+    const entry = {
+      row, item, index: i, type,
+      haystack: `${item.text || ''} ${item.info || ''} ${item.url}`.toLowerCase(),
+    };
+    // Plain click shows the image in the viewer; Cmd/Ctrl/middle-click opens a tab.
+    row.addEventListener('click', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      if (e.metaKey || e.ctrlKey) openImageTab(item.url, true);
+      else select(entry);
+    });
+    url.addEventListener('auxclick', (e) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      openImageTab(item.url, true);
+    });
+    tbody.appendChild(row);
+    rows.push(entry);
+  });
+  listEl.appendChild(table);
+}
+
+function sortValue(entry, key) {
+  if (key === 'type') return entry.type;
+  return entry.item[key] || (key === 'width' || key === 'height' ? 0 : '');
+}
+
+function sortBy(key) {
+  if (key !== sortKey) { sortKey = key; sortDir = 1; }
+  else sortDir = sortDir === 1 ? -1 : sortDir === -1 ? 0 : 1;
+  const numeric = COLUMNS.find((c) => c.key === key).numeric;
+  rows.sort((a, b) => {
+    if (!sortDir) return a.index - b.index;
+    const va = sortValue(a, key);
+    const vb = sortValue(b, key);
+    // Unknown sizes and empty text always go last, whichever the direction.
+    const ea = numeric ? !va : va === '';
+    const eb = numeric ? !vb : vb === '';
+    if (ea !== eb) return ea ? 1 : -1;
+    const d = numeric ? va - vb : String(va).localeCompare(String(vb), undefined, { sensitivity: 'base', numeric: true });
+    return d * sortDir || a.index - b.index;
+  });
+  tbody.append(...rows.map((r) => r.row));
+  for (const th of document.querySelectorAll('.grid th')) {
+    const on = sortDir && th.dataset.key === sortKey;
+    th.querySelector('.arrow').textContent = on ? (sortDir === 1 ? '▲' : '▼') : '';
+  }
+  if (selected) selected.row.scrollIntoView({ block: 'nearest' });
 }
 
 function updateStatus() {

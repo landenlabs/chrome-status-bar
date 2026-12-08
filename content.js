@@ -281,13 +281,17 @@
   function collectImages() {
     return realImages().map((img) => {
       const parts = [];
+      // Why the size is unknown, if it is.
+      const status = img.naturalWidth ? '' : img.complete ? 'broken' : 'not loaded';
       if (img.naturalWidth) parts.push(`${img.naturalWidth}×${img.naturalHeight}`);
-      else parts.push(img.complete ? 'broken' : 'not loaded');
+      else parts.push(status);
       const type = imageType(img.currentSrc || img.src || '');
       if (type) parts.push(type);
       return {
         text: clean(img.getAttribute('alt')) || clean(img.getAttribute('title')),
         info: parts.join(' · '),
+        type: type || '',
+        status,
         // 0 = unknown (not loaded yet, broken, or no intrinsic size).
         width: img.naturalWidth || 0,
         height: img.naturalHeight || 0,
